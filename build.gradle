@@ -136,3 +136,6 @@ tasks.register('e2eTest') {
 	description = 'Starts the game twice and checks what the log, the mod list and a server get to see.'
 	dependsOn previous
 }
+
+// Compile errors in the test mods should show up in every build.
+tasks.named('check') { dependsOn decoyJar, e2eJar }

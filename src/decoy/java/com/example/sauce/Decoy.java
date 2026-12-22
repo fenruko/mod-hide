@@ -49,7 +49,7 @@ public final class Decoy implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(PING, StreamCodec.unit(Ping.INSTANCE));
 		PayloadTypeRegistry.clientboundPlay().register(DRIP, StreamCodec.unit(Drip.INSTANCE));
 
-		AttachmentRegistry.create(Identifier.fromNamespaceAndPath("secret-sauce", "heat"), builder -> builder
+		AttachmentRegistry.<Boolean>create(Identifier.fromNamespaceAndPath("secret-sauce", "heat"), builder -> builder
 				.initializer(() -> false).persistent(Codec.BOOL).syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
 		CustomIngredientSerializer.register(new SpicySerializer());
 
