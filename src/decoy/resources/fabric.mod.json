@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "secret-sauce",
+	"version": "1.2.3",
+	"name": "Secret Sauce",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["com.example.sauce.Decoy"],
+		"client": ["com.example.sauce.DecoyClient"]
+	},
+	"jars": [
+		{ "file": "META-INF/jars/decoy-lib-1.0.0.jar" },
+		{ "file": "META-INF/jars/pepper-lib-1.0.0.jar" }
+	],
+	"depends": { "fabric-api": "*" },
+	"custom": {
+		"fabric:mod_protocol_v1": [
+			{ "id": "mod:secret-sauce", "name": "Secret Sauce", "version": "1.2.3" },
+			{ "id": "gravy:protocol", "name": "Gravy", "version": "1" }
+		]
+	}
+}
