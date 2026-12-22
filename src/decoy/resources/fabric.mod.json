@@ -8,6 +8,7 @@
 		"main": ["com.example.sauce.Decoy"],
 		"client": ["com.example.sauce.DecoyClient"]
 	},
+	"mixins": ["sauce.mixins.json"],
 	"jars": [
 		{ "file": "META-INF/jars/decoy-lib-1.0.0.jar" },
 		{ "file": "META-INF/jars/pepper-lib-1.0.0.jar" }

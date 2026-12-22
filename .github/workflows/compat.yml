@@ -28,7 +28,3 @@ jobs:
           for f in mods.log compat.log compat-report.txt build/e2e/compat-compatVisible.log build/e2e/compat-compatHidden.log; do
             [ -s "$f" ] && { tail -c 110000 "$f" > /tmp/part; bash .github/scripts/report.sh "$(basename "$f")" /tmp/part 2; }
           done; true
-      - if: always() # TEMPORARY: look at the screenshots
-        run: |
-          sudo apt-get install -y imagemagick >/dev/null
-          for f in run/compat/screenshots/*.png; do convert "$f" -resize 854x -quality 70 /tmp/s.jpg; base64 -w0 /tmp/s.jpg > /tmp/s.txt; bash .github/scripts/report.sh "shot-$(basename "$f" .png)" /tmp/s.txt 4; done

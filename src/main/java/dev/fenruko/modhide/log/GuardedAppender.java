@@ -2,7 +2,10 @@ package dev.fenruko.modhide.log;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.core.Appender;
 import org.apache.logging.log4j.core.LogEvent;
@@ -12,6 +15,7 @@ import org.apache.logging.log4j.core.filter.Filterable;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
 import org.apache.logging.log4j.message.SimpleMessage;
 import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 import dev.fenruko.modhide.HideRules;
 import dev.fenruko.modhide.ModHide;
@@ -23,6 +27,25 @@ final class GuardedAppender extends AbstractAppender {
 	private static final List<String> LOGGING_CLASSES = List.of("org.apache.logging.", "org.slf4j.", "org.apache.commons.logging.",
 			"java.", "jdk.", "sun.", "com.mojang.logging.", "net.fabricmc.loader.impl.util.log.", "net.minecraft.server.LoggedPrintStream",
 			"net.minecraft.server.DebugLoggedPrintStream", "dev.fenruko.modhide.log.");
+
+	/** Method name to mixin class, for the methods that mods have added to a class of the game. */
+	private static final ClassValue<Map<String, String>> MERGED_METHODS = new ClassValue<>() {
+		@Override
+		protected Map<String, String> computeValue(Class<?> type) {
+			Map<String, String> mixins = new HashMap<>();
+
+			try {
+				for (Method method : type.getDeclaredMethods()) {
+					MixinMerged merged = method.getAnnotation(MixinMerged.class);
+					if (merged != null) mixins.put(method.getName(), merged.mixin().replace('/', '.'));
+				}
+			} catch (LinkageError e) {
+				// refers to classes that are not there, so its methods cannot be listed
+			}
+
+			return mixins;
+		}
+	};
 
 	private final Appender delegate;
 
@@ -77,9 +100,17 @@ final class GuardedAppender extends AbstractAppender {
 
 	/** Catches messages that do not mention the mod, from loggers that are not named after it. */
 	private static boolean isLoggedByHiddenMod(HideRules rules) {
-		return STACK_WALKER.walk(frames -> frames.<Class<?>>map(StackWalker.StackFrame::getDeclaringClass)
-				.filter(type -> LOGGING_CLASSES.stream().noneMatch(type.getName()::startsWith))
-				.findFirst()).filter(rules::hidesClass).isPresent();
+		return STACK_WALKER.walk(frames -> frames
+				.filter(frame -> LOGGING_CLASSES.stream().noneMatch(frame.getClassName()::startsWith))
+				.findFirst()).filter(frame -> isHiddenCode(frame, rules)).isPresent();
+	}
+
+	private static boolean isHiddenCode(StackWalker.StackFrame frame, HideRules rules) {
+		if (rules.hidesClass(frame.getDeclaringClass())) return true;
+		if (!frame.getClassName().startsWith("net.minecraft.") && !frame.getClassName().startsWith("com.mojang.")) return false;
+
+		String mixin = MERGED_METHODS.get(frame.getDeclaringClass()).get(frame.getMethodName());
+		return mixin != null && rules.packages().contains(mixin.substring(0, Math.max(0, mixin.lastIndexOf('.'))));
 	}
 
 	private static String print(Throwable thrown) {

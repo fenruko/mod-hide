@@ -81,7 +81,7 @@ public final class EndToEndTest implements FabricClientGameTest {
 	private void setup() {
 		String log = log();
 		check(!Pattern.compile("(?i)mod[-_ ]?hide").matcher(log).find(), "hides itself from the log without any configuration");
-		check(log.contains("- secret-sauce 1.2.3") && log.contains("pepper-lib") && log.contains("CHATTER") && log.contains("ANONYMOUS"), "control: the decoy is in the log");
+		check(log.contains("- secret-sauce 1.2.3") && log.contains("pepper-lib") && log.contains("CHATTER") && log.contains("ANONYMOUS") && log.contains("ANONYMOUS chatter from a mixin") && log.contains("Error loading class: not/installed"), "control: the decoy is in the log");
 		check(!modIds().contains("modhide") && modIds().containsAll(Set.of("secret-sauce", "pepper-lib")), "mod list: only itself is hidden");
 		int modsBefore = modIds().size();
 
@@ -203,7 +203,7 @@ public final class EndToEndTest implements FabricClientGameTest {
 	private void checkLog(String when) {
 		String log = log();
 		check(findHidden(log) == null, "log " + when + ": no hidden names, found: " + findHidden(log));
-		check(!log.contains("CHATTER") && !log.contains("ANONYMOUS"), "log " + when + ": no lines from the decoy");
+		check(!log.contains("CHATTER") && !log.contains("ANONYMOUS") && !log.contains("not/installed"), "log " + when + ": no lines from the decoy");
 		check(log.indexOf('\0') < 0, "log " + when + ": no zeros");
 		check(log.lines().count() > 20, "log " + when + ": other lines are kept");
 	}

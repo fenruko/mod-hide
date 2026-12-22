@@ -34,6 +34,7 @@ class LogSanitizerTest {
 	void dropsMentions() {
 		assertNull(SANITIZER.sanitizeMessage("Secret is ready"));
 		assertNull(SANITIZER.sanitizeMessage("Loading secret-1.0.jar"));
+		assertNull(SANITIZER.sanitizeMessage("Error loading class: other/mod/Thing (java.lang.ClassNotFoundException: other/mod/Thing)"));
 	}
 
 	@Test

@@ -27,7 +27,3 @@ jobs:
           for f in gradle.log e2e.log run/e2e/report.txt run/e2e/logs/latest.log build/e2e/e2e-setup.log build/e2e/e2e-restart.log; do
             [ -s "$f" ] && { tail -c 110000 "$f" > /tmp/part; bash .github/scripts/report.sh "$(basename "$f")" /tmp/part 2; }
           done; true
-      - if: always() # TEMPORARY: look at the screenshots
-        run: |
-          sudo apt-get install -y imagemagick >/dev/null
-          for f in run/e2e/screenshots/*.png; do convert "$f" -resize 854x -quality 70 /tmp/s.jpg; base64 -w0 /tmp/s.jpg > /tmp/s.txt; bash .github/scripts/report.sh "shot-$(basename "$f" .png)" /tmp/s.txt 4; done

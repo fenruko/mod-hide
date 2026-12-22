@@ -8,12 +8,15 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 import dev.fenruko.modhide.HideRules;
+import dev.fenruko.modhide.ModHide;
 
 /** Removes mentions of hidden mods from log text. Text that cannot be cleaned up convincingly is dropped entirely. */
 public final class LogSanitizer {
 	/** The start of a log entry in all common layouts: {@code [12:34:56] [Render thread/INFO]: }. */
 	private static final Pattern ENTRY_PREFIX = Pattern.compile("(?m)^\\[[^\\]\\r\\n]*\\d\\d:\\d\\d:\\d\\d[^\\]\\r\\n]*\\] (?:\\[[^\\r\\n]*?/[A-Z]+\\])?(?: ?\\([^)\\r\\n]*\\))?:? ?");
 	private static final Pattern NON_FABRIC_HEADER = Pattern.compile("Found (\\d+) non-fabric mods?:");
+	/** Logged when a mod optionally supports another mod that is not installed. Does not tell which mod, but is a strong hint. */
+	private static final String MISSING_MIXIN_TARGET = "Error loading class: ";
 	private static final int MAX_WORDS_IN_LIST_ITEM = 4;
 
 	private final HideRules rules;
@@ -30,6 +33,7 @@ public final class LogSanitizer {
 	public @Nullable String sanitizeMessage(String message) {
 		String modList = ModListText.rewrite(message, rules::hidesMod);
 		if (modList != null) return modList;
+		if (message.startsWith(MISSING_MIXIN_TARGET) && hidesOtherMods()) return null;
 		if (!matches(message)) return message;
 
 		String nonFabricList = sanitizeNonFabricList(message);
@@ -48,6 +52,10 @@ public final class LogSanitizer {
 		}
 
 		return String.join("\n", kept);
+	}
+
+	private boolean hidesOtherMods() {
+		return rules.modIds().stream().anyMatch(id -> !id.equals(ModHide.MOD_ID));
 	}
 
 	/** Cleans the full content of a log file. */
