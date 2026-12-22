@@ -15,6 +15,7 @@
 	"modhide.hidden": "Hidden",
 	"modhide.visible": "Visible",
 	"modhide.hideAll": "Hide all",
+	"modhide.hideAll.tooltip": "Hides all mods that match the search. This includes Fabric API. Servers with mods often reject players who do not seem to have it, so make it visible again if you cannot join.",
 	"modhide.showAll": "Show all",
 	"modhide.status": "%s of %s mods hidden"
 }

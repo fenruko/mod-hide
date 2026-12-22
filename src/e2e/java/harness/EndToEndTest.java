@@ -138,6 +138,15 @@ public final class EndToEndTest implements FabricClientGameTest {
 		checkModList();
 		for (int i = 1; i <= 3; i++) checkHiddenFromServer("join " + i);
 		checkLog("after playing");
+
+		// Even Fabric API can be hidden
+		openSettings();
+		context.clickScreenButton("modhide.hideAll");
+		showOnly("gametest"); // the test framework has to be able to talk to the server
+		context.clickScreenButton("gui.done");
+		context.setScreen(TitleScreen::new);
+		String seen = joinServer("everything hidden");
+		check(!seen.contains("fabric:") && !seen.contains("c:version") && !seen.contains("secret-sauce") && !seen.contains("vanilla:"), "hiding Fabric API leaves no Fabric channels");
 	}
 
 	/** Real mods: shows what they give away, then hides all of them with one click. */
@@ -160,12 +169,13 @@ public final class EndToEndTest implements FabricClientGameTest {
 
 	private void compatHidden() {
 		context.takeScreenshot("compat-title-screen");
-		checkNoRealMods("all hidden, even Fabric API");
+		// Without joining: the server has these mods as well, and rejects clients that seem to lack Fabric API.
+		checkNoRealMods("all hidden, even Fabric API", "");
 		openSettings();
 		showOnly("fabric-api-");
 		context.clickScreenButton("gui.done");
 		context.setScreen(TitleScreen::new);
-		checkNoRealMods("all hidden except Fabric API");
+		checkNoRealMods("all hidden except Fabric API", joinServer("all hidden except Fabric API"));
 	}
 
 	private void showOnly(String filter) {
@@ -173,8 +183,7 @@ public final class EndToEndTest implements FabricClientGameTest {
 		context.clickScreenButton("modhide.showAll");
 	}
 
-	private void checkNoRealMods(String name) {
-		String seen = joinServer(name);
+	private void checkNoRealMods(String name, String seen) {
 		String log = log();
 		Set<String> hidden = Set.of(config().split(","));
 		StringBuilder leaks = new StringBuilder();

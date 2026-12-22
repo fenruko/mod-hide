@@ -80,7 +80,7 @@ public final class HideScreen extends Screen {
 
 		int third = (contentWidth - 2 * GAP) / 3;
 		addRenderableWidget(Button.builder(Component.translatable("modhide.hideAll"), button -> setAll(true))
-				.bounds(left, footerY, third, BUTTON_HEIGHT).build());
+				.bounds(left, footerY, third, BUTTON_HEIGHT).tooltip(Tooltip.create(Component.translatable("modhide.hideAll.tooltip"))).build());
 		addRenderableWidget(Button.builder(Component.translatable("modhide.showAll"), button -> setAll(false))
 				.bounds(left + third + GAP, footerY, third, BUTTON_HEIGHT).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
