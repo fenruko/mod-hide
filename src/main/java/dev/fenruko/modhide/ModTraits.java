@@ -50,8 +50,9 @@ record ModTraits(Set<String> names, Set<String> files, Set<String> namespaces, S
 		traits.namespaces.add(metadata.getId());
 		traits.namespaces.addAll(metadata.getProvides());
 
-		// Fabric API puts all of its channels in a namespace that does not match any of its module ids.
-		if (metadata.getId().equals("fabric-api")) traits.namespaces.add("fabric");
+		// Fabric API puts all of its channels in namespaces that do not match any of its module ids. All of them have to be
+		// hidden together, because a server waits for the answer if a channel is announced.
+		if (metadata.getId().equals("fabric-api")) traits.namespaces.addAll(List.of("fabric", "c"));
 
 		if (mod.getOrigin().getKind() == ModOrigin.Kind.PATH) {
 			for (Path path : mod.getOrigin().getPaths()) traits.files.add(path.getFileName().toString());

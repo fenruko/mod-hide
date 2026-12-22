@@ -75,7 +75,9 @@ public final class PacketFilter {
 
 	private static @Nullable CustomPacketPayload filterPayload(CustomPacketPayload payload, HideRules rules) throws ReflectiveOperationException {
 		Identifier id = payload.type().id();
-		if (isHidden(id, rules) || rules.hidesClass(payload.getClass())) return null;
+		if (isHidden(id, rules)) return null;
+		// Registrations are sent by Fabric API on behalf of all mods, so they are still needed if only Fabric API is hidden.
+		if (!id.getNamespace().equals("minecraft") && rules.hidesClass(payload.getClass())) return null;
 		if (!SHARED_NAMESPACES.contains(id.getNamespace()) || !payload.getClass().isRecord()) return payload;
 
 		RecordComponent[] components = payload.getClass().getRecordComponents();

@@ -150,8 +150,8 @@ public final class EndToEndTest implements FabricClientGameTest {
 		for (int row : new int[] {0, 1}) clickRowButton(row);
 		check(!config().isEmpty(), "rows can be clicked with real mods: " + config());
 		context.clickScreenButton("modhide.hideAll");
+		showOnly("gametest"); // the test framework has to be able to talk to the server
 		context.clickScreenButton("gui.done");
-		// These have to stay visible, because everything else that is visible uses them.
 		context.waitTicks(5);
 		context.takeScreenshot("compat-mod-list");
 		context.setScreen(TitleScreen::new);
@@ -160,21 +160,35 @@ public final class EndToEndTest implements FabricClientGameTest {
 
 	private void compatHidden() {
 		context.takeScreenshot("compat-title-screen");
-		String seen = joinServer("real mods, hidden");
+		checkNoRealMods("all hidden, even Fabric API");
+		openSettings();
+		showOnly("fabric-api-");
+		context.clickScreenButton("gui.done");
+		context.setScreen(TitleScreen::new);
+		checkNoRealMods("all hidden except Fabric API");
+	}
+
+	private void showOnly(String filter) {
+		search(filter);
+		context.clickScreenButton("modhide.showAll");
+	}
+
+	private void checkNoRealMods(String name) {
+		String seen = joinServer(name);
 		String log = log();
 		Set<String> hidden = Set.of(config().split(","));
 		StringBuilder leaks = new StringBuilder();
 
 		for (String id : hidden) {
-			String name = FabricLoader.getInstance().getModContainer(id).orElseThrow().getMetadata().getName();
-			Pattern mention = Pattern.compile("(?i)(?<![a-z0-9])(" + Pattern.quote(id) + "|" + Pattern.quote(name) + ")(?![a-z0-9])");
+			String displayName = FabricLoader.getInstance().getModContainer(id).orElseThrow().getMetadata().getName();
+			Pattern mention = Pattern.compile("(?i)(?<![a-z0-9])(" + Pattern.quote(id) + "|" + Pattern.quote(displayName) + ")(?![a-z0-9])");
 			log.lines().filter(line -> mention.matcher(line).find()).limit(5).forEach(line -> leaks.append("\nlog, ").append(id).append(": ").append(line));
 			seen.lines().filter(line -> mention.matcher(line).find()).forEach(line -> leaks.append("\nserver, ").append(id).append(": ").append(line));
 			if (modIds().contains(id)) leaks.append("\nmod list, ").append(id);
 		}
 
 		report("visible: " + modIds());
-		check(leaks.isEmpty(), hidden.size() + " real mods are hidden" + leaks);
+		check(leaks.isEmpty(), name + ": " + hidden.size() + " real mods are hidden" + leaks);
 	}
 
 	private void checkLog(String when) {
