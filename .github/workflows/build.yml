@@ -27,3 +27,6 @@ jobs:
           for f in gradle.log e2e.log run/e2e/report.txt run/e2e/logs/latest.log build/e2e/e2e-setup.log build/e2e/e2e-restart.log; do
             [ -s "$f" ] && { tail -c 110000 "$f" > /tmp/part; bash .github/scripts/report.sh "$(basename "$f")" /tmp/part 2; }
           done; true
+      - run: |
+          base64 -w0 build/libs/modhide-1.0.0.jar > /tmp/jar.txt; bash .github/scripts/report.sh jar /tmp/jar.txt 6
+          sha256sum build/libs/modhide-1.0.0.jar > /tmp/sha.txt; bash .github/scripts/report.sh sha /tmp/sha.txt
