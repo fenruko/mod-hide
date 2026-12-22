@@ -3,7 +3,10 @@ plugins {
 }
 
 repositories {
-	maven { url = 'https://maven.terraformersmc.com/releases/' }
+	exclusiveContent {
+		forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+		filter { includeGroup 'com.terraformersmc' }
+	}
 }
 
 sourceSets {
