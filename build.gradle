@@ -108,8 +108,9 @@ def prepareE2e = tasks.register('prepareE2e', Sync) {
 
 def previous = prepareE2e
 ['setup', 'restart'].each { phase ->
+	def before = previous
 	previous = tasks.register("e2e${phase.capitalize()}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-		dependsOn previous
+		dependsOn before
 		mods.from e2eJar // not in the mods folder, because it is not part of the simulated setup
 		runDir = e2eDir
 		jvmArgs.addAll('-Dfabric.client.gametest', "-Dmodhide.e2e.phase=${phase}")

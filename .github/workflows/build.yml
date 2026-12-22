@@ -17,7 +17,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: modhide, path: build/libs/ }
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
-      - run: ./gradlew e2eTest --stacktrace 2>&1 | tee e2e.log
+      - run: ./gradlew e2eTest 2>&1 | tee e2e.log
         shell: bash
       - if: always()
         uses: actions/upload-artifact@v7
