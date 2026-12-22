@@ -55,10 +55,19 @@ public final class EndToEndTest implements FabricClientGameTest {
 		report("=== " + phase);
 
 		try {
-			MixinEnvironment.getCurrentEnvironment().audit();
-			pass("all mixins apply");
-			if (phase.equals("setup")) setup();
-			else restart();
+			if (!phase.startsWith("compat")) {
+				MixinEnvironment.getCurrentEnvironment().audit();
+				pass("all mixins apply");
+			}
+
+			switch (phase) {
+			case "setup" -> setup();
+			case "restart" -> restart();
+			case "compatVisible" -> compatVisible();
+			case "compatHidden" -> compatHidden();
+			default -> throw new AssertionError(phase);
+			}
+
 			report("PHASE PASSED");
 		} catch (Throwable t) {
 			StringWriter trace = new StringWriter();
@@ -129,6 +138,43 @@ public final class EndToEndTest implements FabricClientGameTest {
 		checkModList();
 		for (int i = 1; i <= 3; i++) checkHiddenFromServer("join " + i);
 		checkLog("after playing");
+	}
+
+	/** Real mods: shows what they give away, then hides all of them with one click. */
+	private void compatVisible() {
+		joinServer("real mods, visible");
+		openSettings();
+		context.clickScreenButton("modhide.hideAll");
+		context.takeScreenshot("compat-settings");
+		context.clickScreenButton("modhide.showAll");
+		for (int row : new int[] {0, 1}) clickRowButton(row);
+		check(!config().isEmpty(), "rows can be clicked with real mods: " + config());
+		context.clickScreenButton("modhide.hideAll");
+		context.clickScreenButton("gui.done");
+		// These have to stay visible, because everything else that is visible uses them.
+		context.waitTicks(5);
+		context.takeScreenshot("compat-mod-list");
+		context.setScreen(TitleScreen::new);
+		report("hidden: " + config());
+	}
+
+	private void compatHidden() {
+		context.takeScreenshot("compat-title-screen");
+		String seen = joinServer("real mods, hidden");
+		String log = log();
+		Set<String> hidden = Set.of(config().split(","));
+		StringBuilder leaks = new StringBuilder();
+
+		for (String id : hidden) {
+			String name = FabricLoader.getInstance().getModContainer(id).orElseThrow().getMetadata().getName();
+			Pattern mention = Pattern.compile("(?i)(?<![a-z0-9])(" + Pattern.quote(id) + "|" + Pattern.quote(name) + ")(?![a-z0-9])");
+			log.lines().filter(line -> mention.matcher(line).find()).limit(5).forEach(line -> leaks.append("\nlog, ").append(id).append(": ").append(line));
+			seen.lines().filter(line -> mention.matcher(line).find()).forEach(line -> leaks.append("\nserver, ").append(id).append(": ").append(line));
+			if (modIds().contains(id)) leaks.append("\nmod list, ").append(id);
+		}
+
+		report("visible: " + modIds());
+		check(leaks.isEmpty(), hidden.size() + " real mods are hidden" + leaks);
 	}
 
 	private void checkLog(String when) {

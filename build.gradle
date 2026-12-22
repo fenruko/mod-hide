@@ -99,42 +99,53 @@ def e2eJar = tasks.register('e2eJar', Jar) {
 	from sourceSets.e2e.output
 }
 
-def e2eDir = layout.projectDirectory.dir('run/e2e')
+/** Registers tasks that start the game once per phase, in one game directory. */
+def registerGameRuns = { String name, Object extraMods, List<String> phases ->
+	def gameDir = layout.projectDirectory.dir("run/${name}")
 
-def prepareE2e = tasks.register('prepareE2e', Sync) {
-	into e2eDir
-	into('mods') {
-		from tasks.named('jar'), decoyJar, neighborJar, configurations.e2eMods
+	def previous = tasks.register("${name}Prepare", Sync) {
+		into gameDir
+		into('mods') { from tasks.named('jar'), configurations.e2eMods, extraMods }
+		doLast { gameDir.file('eula.txt').asFile.text = 'eula=true\n' }
 	}
-	doLast { e2eDir.file('eula.txt').asFile.text = 'eula=true\n' }
-}
 
-def previous = prepareE2e
-['setup', 'restart'].each { phase ->
-	def before = previous
-	previous = tasks.register("e2e${phase.capitalize()}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-		dependsOn before
-		mods.from e2eJar // not in the mods folder, because it is not part of the simulated setup
-		runDir = e2eDir
-		jvmArgs.addAll('-Dfabric.client.gametest', "-Dmodhide.e2e.phase=${phase}")
-		doLast {
-			// The final state, after the game has written its last line.
-			def log = e2eDir.file('logs/latest.log').asFile
-			def copy = layout.buildDirectory.file("e2e/${phase}.log").get().asFile
-			copy.parentFile.mkdirs()
-			copy.bytes = log.bytes
-			def leaks = log.readLines().findAll {
-				it =~ /(?i)secret[-_ ]?sauce(?![-_ ]?extra)|com[.\/]example[.\/]sauce|gravy|pepper|mod[-_ ]?hide|\x00/
+	phases.each { phase ->
+		def before = previous
+		previous = tasks.register("${name}${phase.capitalize()}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+			dependsOn before
+			mods.from e2eJar // not in the mods folder, because it is not part of the simulated setup
+			runDir = gameDir
+			jvmArgs.addAll('-Dfabric.client.gametest', "-Dmodhide.e2e.phase=${phase}")
+			doLast {
+				// The final state, after the game has written its last line.
+				def log = gameDir.file('logs/latest.log').asFile
+				def copy = layout.buildDirectory.file("e2e/${name}-${phase}.log").get().asFile
+				copy.parentFile.mkdirs()
+				copy.bytes = log.bytes
+				if (name == 'compat') return
+				def leaks = log.readLines().findAll {
+					it =~ /(?i)secret[-_ ]?sauce(?![-_ ]?extra)|com[.\/]example[.\/]sauce|gravy|pepper|mod[-_ ]?hide|\x00/
+				}
+				if (leaks) throw new GradleException("${phase}: latest.log gives away hidden mods:\n" + leaks.join('\n'))
 			}
-			if (leaks) throw new GradleException("${phase}: latest.log gives away hidden mods:\n" + leaks.join('\n'))
 		}
 	}
+
+	return previous
 }
 
+def e2eRuns = registerGameRuns('e2e', [decoyJar, neighborJar], ['setup', 'restart'])
 tasks.register('e2eTest') {
 	group = 'verification'
 	description = 'Starts the game twice and checks what the log, the mod list and a server get to see.'
-	dependsOn previous
+	dependsOn e2eRuns
+}
+
+def compatRuns = registerGameRuns('compat', fileTree('compat-mods'), ['compatVisible', 'compatHidden'])
+tasks.register('compatTest') {
+	group = 'verification'
+	description = 'Hides all mods in compat-mods. Fill the folder with .github/scripts/download-mods.sh.'
+	dependsOn compatRuns
 }
 
 // Compile errors in the test mods should show up in every build.
