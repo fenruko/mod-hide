@@ -2,31 +2,19 @@ name: build
 on: [push, pull_request]
 permissions:
   contents: read
-  checks: write
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: { distribution: microsoft, java-version: '25', cache: gradle }
-      - run: ./gradlew build --stacktrace 2>&1 | tee gradle.log
-        shell: bash
+      - run: ./gradlew build --stacktrace
       - uses: actions/upload-artifact@v7
         with: { name: modhide, path: build/libs/ }
       - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
-      - run: ./gradlew e2eTest 2>&1 | tee e2e.log
-        shell: bash
+      - run: ./gradlew e2eTest
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: e2e, path: "build/e2e/*.log\nrun/e2e/report.txt\nrun/e2e/logs\nrun/e2e/screenshots\nrun/e2e/crash-reports" }
-      - if: always()
-        run: |
-          for f in gradle.log e2e.log run/e2e/report.txt run/e2e/logs/latest.log build/e2e/e2e-setup.log build/e2e/e2e-restart.log; do
-            [ -s "$f" ] && { tail -c 110000 "$f" > /tmp/part; bash .github/scripts/report.sh "$(basename "$f")" /tmp/part 2; }
-          done; true
-      - run: |
-          base64 -w0 build/libs/modhide-1.0.0.jar > /tmp/jar.txt; bash .github/scripts/report.sh jar /tmp/jar.txt 6
-          sha256sum build/libs/modhide-1.0.0.jar > /tmp/sha.txt; bash .github/scripts/report.sh sha /tmp/sha.txt

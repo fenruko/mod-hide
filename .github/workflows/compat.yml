@@ -2,12 +2,10 @@ name: compat
 on: workflow_dispatch
 permissions:
   contents: read
-  checks: write
 jobs:
   real-mods:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -16,15 +14,8 @@ jobs:
       - run: |
           bash .github/scripts/download-mods.sh 26.3 lithium ferrite-core simple-voice-chat fabric-language-kotlin appleskin jei \
             journeymap xaeros-minimap cloth-config jade architectury-api zoomify krypton sodium entityculling immediatelyfast \
-            emi yacl lambdynamiclights dynamic-fps 2>&1 | tee mods.log
-      - run: ./gradlew compatTest 2>&1 | tee compat.log
-        shell: bash
+            emi yacl lambdynamiclights dynamic-fps
+      - run: ./gradlew compatTest
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: compat, path: "build/e2e/*.log\nrun/compat/report.txt\nrun/compat/screenshots\nrun/compat/crash-reports" }
-      - if: always()
-        run: |
-          cp run/compat/report.txt compat-report.txt || true
-          for f in mods.log compat.log compat-report.txt build/e2e/compat-compatVisible.log build/e2e/compat-compatHidden.log; do
-            [ -s "$f" ] && { tail -c 110000 "$f" > /tmp/part; bash .github/scripts/report.sh "$(basename "$f")" /tmp/part 2; }
-          done; true
