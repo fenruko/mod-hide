@@ -44,7 +44,7 @@ public final class EndToEndTest implements FabricClientGameTest {
 	private static final Pattern HIDDEN_NAMES = Pattern.compile("(?i)secret[-_ ]?sauce(?![-_ ]?extra)|com[./]example[./]sauce|gravy|pepper|mod[-_ ]?hide");
 	/** What the decoy tells a server when it is not hidden. */
 	private static final List<String> LEAKS = List.of("secret-sauce:ping", "gravy:drip", "secret-sauce:heat", "secret-sauce:spicy",
-			"mod:secret-sauce", "gravy:protocol", "secret-sauce, version=1.2.3", "UNDERSTOOD");
+			"mod:secret-sauce", "gravy:protocol", "vanilla:secret-sauce:1.2.3", "UNDERSTOOD");
 
 	private ClientGameTestContext context;
 
