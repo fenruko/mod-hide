@@ -79,7 +79,7 @@ def decoyJar = tasks.register('decoyJar', Jar) {
 	archiveFileName = 'secret-sauce-1.2.3.jar'
 	destinationDirectory = layout.buildDirectory.dir('decoy')
 	from sourceSets.decoy.output
-	from(decoyLibJar, privateLibJar) { into 'META-INF/jars' }
+	from([decoyLibJar, privateLibJar]) { into 'META-INF/jars' }
 }
 
 // Bundles the same library and has a similar name, but is never hidden.
