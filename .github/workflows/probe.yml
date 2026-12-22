@@ -1,0 +1,37 @@
+name: probe
+on: [push]
+permissions:
+  contents: read
+  checks: write
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: microsoft, java-version: '25' }
+      - run: ./gradlew printCp --stacktrace > gradle.log 2>&1
+      - run: |
+          CP=$(cat cp.txt)
+          for c in net.minecraft.network.Connection net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl \
+            net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket net.minecraft.network.protocol.login.ClientboundCustomQueryPacket \
+            net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket net.minecraft.network.protocol.login.custom.CustomQueryPayload \
+            net.minecraft.network.protocol.configuration.ServerboundSelectKnownPacks net.minecraft.server.packs.repository.KnownPack \
+            net.minecraft.client.gui.screens.Screen net.minecraft.client.gui.Gui net.minecraft.client.gui.components.Button 'net.minecraft.client.gui.components.Button$Builder' \
+            net.minecraft.client.gui.components.EditBox net.minecraft.client.gui.components.AbstractWidget net.minecraft.client.gui.components.AbstractButton \
+            net.minecraft.client.gui.components.ContainerObjectSelectionList 'net.minecraft.client.gui.components.ContainerObjectSelectionList$Entry' \
+            net.minecraft.client.gui.components.AbstractSelectionList 'net.minecraft.client.gui.components.AbstractSelectionList$Entry' \
+            net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.components.CycleButton net.minecraft.client.gui.components.StringWidget \
+            net.minecraft.client.gui.layouts.HeaderAndFooterLayout net.minecraft.client.gui.layouts.LinearLayout net.minecraft.client.gui.screens.ConnectScreen \
+            net.minecraft.client.multiplayer.ServerData net.minecraft.client.multiplayer.resolver.ServerAddress net.minecraft.server.LoggedPrintStream \
+            net.minecraft.client.gui.screens.options.OptionsSubScreen net.minecraft.resources.Identifier; do echo "##### $c"; javap -p -cp "$CP" "$c" | grep -v 'lambda\$\|Compiled'; done > sigs.txt 2>&1
+          echo "##### handleCustomQuery" >> sigs.txt
+          javap -p -c -cp "$CP" net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl | grep -A25 'handleCustomQuery' >> sigs.txt
+          echo "##### log4j" >> sigs.txt
+          J=$(tr ':' '\n' < cp.txt | grep -m1 'minecraft-.*26.3.*jar'); tr ':' '\n' < cp.txt | grep -E 'minecraft|log4j|slf4j|modmenu' >> sigs.txt
+          for j in $(tr ':' '\n' < cp.txt | grep minecraft); do unzip -p "$j" log4j2.xml >> sigs.txt 2>/dev/null || true; done
+      - if: always()
+        run: |
+          bash .github/scripts/report.sh gradle gradle.log 2
+          [ -f sigs.txt ] && bash .github/scripts/report.sh sigs sigs.txt 6
