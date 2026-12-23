@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "modhide",
+	"version": "${version}",
+	"name": "Mod Hide",
+	"description": "Hides itself and the mods you choose from latest.log, from the Mod Menu list and from the handshake with servers.",
+	"authors": [
+		"fenruko"
+	],
+	"contact": {
+		"sources": "https://github.com/fenruko/mod-hide"
+	},
+	"environment": "client",
+	"languageAdapters": {
+		"modhide": "dev.fenruko.modhide.EarlyHook"
+	},
+	"entrypoints": {
+		"modmenu": [
+			"dev.fenruko.modhide.menu.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"modhide.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.2",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"modmenu": ">=21"
+	}
+}

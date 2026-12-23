@@ -1,0 +1,21 @@
+name: compat
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  real-mods:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: microsoft, java-version: '25', cache: gradle }
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - run: |
+          bash .github/scripts/download-mods.sh 26.3 lithium ferrite-core simple-voice-chat fabric-language-kotlin appleskin jei \
+            journeymap xaeros-minimap cloth-config jade architectury-api zoomify krypton sodium entityculling immediatelyfast \
+            emi yacl lambdynamiclights dynamic-fps
+      - run: ./gradlew compatTest
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: compat, path: "build/e2e/*.log\nrun/compat/report.txt\nrun/compat/screenshots\nrun/compat/crash-reports" }

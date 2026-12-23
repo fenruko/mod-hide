@@ -1,0 +1,21 @@
+{
+	"modhide.title": "Mod Hide",
+	"modhide.toggle.self": "Hide itself",
+	"modhide.toggle.self.tooltip": "Treats this mod like a hidden mod. Type the unlock phrase into Mod Menu's search box to get back here.",
+	"modhide.toggle.log": "Log",
+	"modhide.toggle.log.tooltip": "Keeps hidden mods out of latest.log. After hiding more mods, restart the game once to also get rid of their lines that do not mention them by name.",
+	"modhide.toggle.list": "Mod list",
+	"modhide.toggle.list.tooltip": "Keeps hidden mods out of Mod Menu and its mod counts.",
+	"modhide.toggle.servers": "Servers",
+	"modhide.toggle.servers.tooltip": "Keeps hidden mods out of everything the game tells a server. Hidden mods that need a server side, like voice chat, do not work on servers while this is on. Takes effect the next time you join.",
+	"modhide.mods": "Mods in your mods folder",
+	"modhide.search": "Search",
+	"modhide.phrase": "Unlock phrase",
+	"modhide.phrase.tooltip": "Type this into Mod Menu's search box to open these settings. At least 3 characters.",
+	"modhide.hidden": "Hidden",
+	"modhide.visible": "Visible",
+	"modhide.hideAll": "Hide all",
+	"modhide.hideAll.tooltip": "Hides all mods that match the search. This includes Fabric API. Servers with mods often reject players who do not seem to have it, so make it visible again if you cannot join.",
+	"modhide.showAll": "Show all",
+	"modhide.status": "%s of %s mods hidden"
+}

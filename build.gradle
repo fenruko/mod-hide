@@ -1,0 +1,152 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+repositories {
+	exclusiveContent {
+		forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+		filter { includeGroup 'com.terraformersmc' }
+	}
+}
+
+sourceSets {
+	// A mod that reveals itself in every way it can. Used to check that hiding works.
+	decoy {
+		compileClasspath += main.compileClasspath
+	}
+	// Drives the real game, see e2eTest.
+	e2e {
+		compileClasspath += main.compileClasspath + main.output
+	}
+}
+
+configurations {
+	e2eMods { transitive = false }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	def clientGametest = fabricApi.module('fabric-client-gametest-api-v1', project.fabric_api_version)
+	e2eCompileOnly clientGametest
+	e2eMods clientGametest
+	e2eMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	e2eMods "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('fabric.mod.json') { expand version: version }
+}
+
+test {
+	useJUnitPlatform()
+	testLogging { events 'failed'; exceptionFormat = 'full' }
+}
+
+// ---- End-to-end test: the real client, started like a launcher does, with real jars in a real mods folder.
+
+def decoyLibJar = tasks.register('decoyLibJar', Jar) {
+	archiveFileName = 'decoy-lib-1.0.0.jar'
+	destinationDirectory = layout.buildDirectory.dir('decoy')
+	from 'src/decoy/lib'
+}
+
+// Unlike the library above, nothing else bundles this one, so it has to be hidden together with the decoy.
+def privateLibJar = tasks.register('privateLibJar', Jar) {
+	archiveFileName = 'pepper-lib-1.0.0.jar'
+	destinationDirectory = layout.buildDirectory.dir('decoy')
+	from 'src/decoy/privatelib'
+}
+
+def decoyJar = tasks.register('decoyJar', Jar) {
+	archiveFileName = 'secret-sauce-1.2.3.jar'
+	destinationDirectory = layout.buildDirectory.dir('decoy')
+	from sourceSets.decoy.output
+	from([decoyLibJar, privateLibJar]) { into 'META-INF/jars' }
+}
+
+// Bundles the same library and has a similar name, but is never hidden.
+def neighborJar = tasks.register('neighborJar', Jar) {
+	archiveFileName = 'secret-sauce-extra-1.0.0.jar'
+	destinationDirectory = layout.buildDirectory.dir('decoy')
+	from 'src/decoy/neighbor'
+	from(decoyLibJar) { into 'META-INF/jars' }
+}
+
+def e2eJar = tasks.register('e2eJar', Jar) {
+	archiveFileName = 'e2e.jar'
+	destinationDirectory = layout.buildDirectory.dir('e2e')
+	from sourceSets.e2e.output
+}
+
+/** Registers tasks that start the game once per phase, in one game directory. */
+def registerGameRuns = { String name, Object extraMods, List<String> phases ->
+	def gameDir = layout.projectDirectory.dir("run/${name}")
+
+	def previous = tasks.register("${name}Prepare", Sync) {
+		into gameDir
+		into('mods') { from tasks.named('jar'), configurations.e2eMods, extraMods }
+		doLast { gameDir.file('eula.txt').asFile.text = 'eula=true\n' }
+	}
+
+	phases.each { phase ->
+		def before = previous
+		previous = tasks.register("${name}${phase.capitalize()}", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+			dependsOn before
+			mods.from e2eJar // not in the mods folder, because it is not part of the simulated setup
+			runDir = gameDir
+			jvmArgs.addAll('-Dfabric.client.gametest', "-Dmodhide.e2e.phase=${phase}")
+			doLast {
+				// The final state, after the game has written its last line.
+				def log = gameDir.file('logs/latest.log').asFile
+				def copy = layout.buildDirectory.file("e2e/${name}-${phase}.log").get().asFile
+				copy.parentFile.mkdirs()
+				copy.bytes = log.bytes
+				if (name == 'compat') return
+				def leaks = log.readLines().findAll {
+					it =~ /(?i)secret[-_ ]?sauce(?![-_ ]?extra)|com[.\/]example[.\/]sauce|gravy|pepper|mod[-_ ]?hide|\x00/
+				}
+				if (leaks) throw new GradleException("${phase}: latest.log gives away hidden mods:\n" + leaks.join('\n'))
+			}
+		}
+	}
+
+	return previous
+}
+
+def e2eRuns = registerGameRuns('e2e', [decoyJar, neighborJar], ['setup', 'restart'])
+tasks.register('e2eTest') {
+	group = 'verification'
+	description = 'Starts the game twice and checks what the log, the mod list and a server get to see.'
+	dependsOn e2eRuns
+}
+
+def compatRuns = registerGameRuns('compat', fileTree('compat-mods'), ['compatVisible', 'compatHidden'])
+tasks.register('compatTest') {
+	group = 'verification'
+	description = 'Hides all mods in compat-mods. Fill the folder with .github/scripts/download-mods.sh.'
+	dependsOn compatRuns
+}
+
+// Compile errors in the test mods should show up in every build.
+tasks.named('check') { dependsOn decoyJar, e2eJar }

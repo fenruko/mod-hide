@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "dev.fenruko.modhide.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"ClientHandshakePacketListenerImplMixin",
+		"ConnectionMixin",
+		"ModListWidgetMixin",
+		"ModMenuMixin",
+		"ModsScreenAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}
